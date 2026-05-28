@@ -134,6 +134,10 @@ export function useGame() {
     dispatch({ type: "RESET" });
   }, []);
 
+  const addBonus = useCallback((amount: number) => {
+    dispatch({ type: "TICK", delta: amount });
+  }, []);
+
   const employ = useCallback(
     (rankId: RankId) => {
       const rank = RANKS.find((r) => r.id === rankId);
@@ -199,6 +203,7 @@ export function useGame() {
     employ,
     purchaseUpgrade,
     reset,
+    addBonus,
     nextCost,
   };
 }

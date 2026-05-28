@@ -1,10 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { MoreVertical } from "lucide-react";
+import { toast } from "sonner";
 
+import { formatApprovals } from "@/lib/approval-clicker/format";
 import { useGame } from "@/hooks/approval-clicker/use-game";
+import { useQuest } from "@/hooks/approval-clicker/use-quest";
 
+import { QuestPopup } from "./quest-popup";
 import { ResultModal } from "./result-modal";
 import { StampButton } from "./stamp-button";
 import { StatsDisplay } from "./stats-display";
@@ -12,7 +16,8 @@ import { UpgradeList } from "./upgrade-list";
 import { WorkerList } from "./worker-list";
 
 export function GamePage() {
-  const { state, perSecond, click, employ, purchaseUpgrade } = useGame();
+  const { state, perSecond, click, employ, purchaseUpgrade, addBonus } = useGame();
+  const { quest, collectQuest } = useQuest(perSecond);
 
   const chairmanReached = state.chairmanReachedAt !== null;
   const [modalOpen, setModalOpen] = useState(false);
@@ -29,6 +34,14 @@ export function GamePage() {
   const playTimeMs = state.chairmanReachedAt
     ? state.chairmanReachedAt - state.gameStartedAt
     : Date.now() - state.gameStartedAt;
+
+  const handleCollectQuest = useCallback(() => {
+    const bonus = collectQuest();
+    if (bonus > 0) {
+      addBonus(bonus);
+      toast.success(`📩 +${formatApprovals(Math.floor(bonus))}건 결재 완료`);
+    }
+  }, [collectQuest, addBonus]);
 
   return (
     <main className="max-w-5xl mx-auto p-6">
@@ -75,6 +88,10 @@ export function GamePage() {
         totalApprovals={state.approvals}
         playTimeMs={playTimeMs}
       />
+
+      {quest.active && (
+        <QuestPopup bonus={quest.bonus} onCollect={handleCollectQuest} />
+      )}
     </main>
   );
 }
