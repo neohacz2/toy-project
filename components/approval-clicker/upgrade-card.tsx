@@ -10,10 +10,11 @@ type Props = {
   upgrade: Upgrade;
   purchased: boolean;
   approvals: number;
+  costMultiplier: number;
   onPurchase: () => void;
 };
 
-function UpgradeCardImpl({ upgrade, purchased, approvals, onPurchase }: Props) {
+function UpgradeCardImpl({ upgrade, purchased, approvals, costMultiplier, onPurchase }: Props) {
   if (purchased) {
     return (
       <div className="border rounded-md p-3 bg-muted flex items-center gap-2">
@@ -26,7 +27,8 @@ function UpgradeCardImpl({ upgrade, purchased, approvals, onPurchase }: Props) {
     );
   }
 
-  const canAfford = approvals >= upgrade.cost;
+  const cost = Math.ceil(upgrade.cost * costMultiplier);
+  const canAfford = approvals >= cost;
 
   return (
     <div className="border rounded-md p-3 bg-card flex items-center justify-between">
@@ -35,7 +37,7 @@ function UpgradeCardImpl({ upgrade, purchased, approvals, onPurchase }: Props) {
         <div className="text-xs text-muted-foreground mt-0.5">{upgrade.description}</div>
       </div>
       <div className="text-right">
-        <div className="text-xs tabular-nums">{formatApprovals(upgrade.cost)}건</div>
+        <div className="text-xs tabular-nums">{formatApprovals(cost)}건</div>
         <button
           type="button"
           onClick={onPurchase}

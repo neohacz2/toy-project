@@ -10,10 +10,11 @@ import { UpgradeCard } from "./upgrade-card";
 type Props = {
   approvals: number;
   upgradesPurchased: GameState["upgradesPurchased"];
+  costMultiplier: number;
   onPurchase: (upgradeId: UpgradeId) => void;
 };
 
-export function UpgradeList({ approvals, upgradesPurchased, onPurchase }: Props) {
+export function UpgradeList({ approvals, upgradesPurchased, costMultiplier, onPurchase }: Props) {
   // 한번 보인 업그레이드는 결재가 줄어도 사라지지 않도록 최고치 추적
   const peakRef = useRef(0);
   peakRef.current = Math.max(peakRef.current, approvals);
@@ -32,6 +33,7 @@ export function UpgradeList({ approvals, upgradesPurchased, onPurchase }: Props)
             upgrade={upgrade}
             purchased={upgradesPurchased.includes(upgrade.id)}
             approvals={approvals}
+            costMultiplier={costMultiplier}
             onPurchase={() => onPurchase(upgrade.id)}
           />
         ))}

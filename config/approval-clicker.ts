@@ -1,4 +1,18 @@
-import type { RankId, UpgradeId } from "@/types/approval-clicker";
+import type { DifficultyId, RankId, UpgradeId } from "@/types/approval-clicker";
+
+export type Difficulty = {
+  id: DifficultyId;
+  name: string;
+  prodMultiplier: number;  // 자동결재 초당 생산량 배율
+  costMultiplier: number;  // 직급·업그레이드 비용 배율
+};
+
+export const DIFFICULTIES: Difficulty[] = [
+  { id: "easy",   name: "쉬움",   prodMultiplier: 2,    costMultiplier: 0.5 },
+  { id: "medium", name: "보통",   prodMultiplier: 1,    costMultiplier: 1   },
+  { id: "hard",   name: "어려움", prodMultiplier: 0.5,  costMultiplier: 2   },
+  { id: "hell",   name: "지옥",   prodMultiplier: 0.25, costMultiplier: 4   },
+];
 
 export type Rank = {
   id: RankId;

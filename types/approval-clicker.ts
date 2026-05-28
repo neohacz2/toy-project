@@ -19,10 +19,13 @@ export type UpgradeEffect =
   | { type: "click-multiplier"; value: number }
   | { type: "auto-multiplier"; value: number };
 
+export type DifficultyId = "easy" | "medium" | "hard" | "hell";
+
 export type GameState = {
   approvals: number;
   ranksOwned: Partial<Record<RankId, number>>;
   upgradesPurchased: UpgradeId[];
   chairmanReachedAt: number | null;
   gameStartedAt: number;
+  difficulty: DifficultyId;
 };

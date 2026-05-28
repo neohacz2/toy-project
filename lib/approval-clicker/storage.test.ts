@@ -10,6 +10,7 @@ const VALID_STATE: GameState = {
   upgradesPurchased: [],
   chairmanReachedAt: null,
   gameStartedAt: 1000000,
+  difficulty: "medium",
 };
 
 afterEach(() => {

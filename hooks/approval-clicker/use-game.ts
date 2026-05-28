@@ -2,16 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useReducer } from "react";
 
-import { RANKS, UPGRADES } from "@/config/approval-clicker";
+import { DIFFICULTIES, RANKS, UPGRADES } from "@/config/approval-clicker";
 import { nextRankCost } from "@/lib/approval-clicker/math";
 import { loadGame, saveGame } from "@/lib/approval-clicker/storage";
-import type { GameState, RankId, UpgradeId } from "@/types/approval-clicker";
+import type { DifficultyId, GameState, RankId, UpgradeId } from "@/types/approval-clicker";
 
 type Action =
   | { type: "CLICK"; amount: number }
   | { type: "EMPLOY"; rankId: RankId; cost: number }
   | { type: "TICK"; delta: number }
   | { type: "PURCHASE_UPGRADE"; upgradeId: UpgradeId; cost: number }
+  | { type: "SET_DIFFICULTY"; difficulty: DifficultyId }
   | { type: "RESET" };
 
 function initialState(): GameState {
@@ -24,6 +25,7 @@ function initialState(): GameState {
     upgradesPurchased: [],
     chairmanReachedAt: null,
     gameStartedAt: Date.now(),
+    difficulty: "medium",
   };
 }
 
@@ -52,6 +54,8 @@ export function reducer(state: GameState, action: Action): GameState {
         approvals: state.approvals - action.cost,
         upgradesPurchased: [...state.upgradesPurchased, action.upgradeId],
       };
+    case "SET_DIFFICULTY":
+      return { ...state, difficulty: action.difficulty };
     case "RESET":
       return {
         approvals: 0,
@@ -59,6 +63,7 @@ export function reducer(state: GameState, action: Action): GameState {
         upgradesPurchased: [],
         chairmanReachedAt: null,
         gameStartedAt: Date.now(),
+        difficulty: state.difficulty, // 리셋 후에도 난이도 유지
       };
     default:
       return state;
@@ -83,17 +88,23 @@ function computeMultipliers(purchased: GameState["upgradesPurchased"]): {
 function computePerSecond(
   ranksOwned: GameState["ranksOwned"],
   autoMultiplier: number,
+  prodMultiplier: number,
 ): number {
   let sum = 0;
   for (const rank of RANKS) {
     const owned = ranksOwned[rank.id] ?? 0;
     sum += owned * rank.basePerSecond;
   }
-  return sum * autoMultiplier;
+  return sum * autoMultiplier * prodMultiplier;
 }
 
 export function useGame() {
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
+
+  const difficulty = useMemo(
+    () => DIFFICULTIES.find((d) => d.id === state.difficulty) ?? DIFFICULTIES[1],
+    [state.difficulty],
+  );
 
   const { clickMultiplier, autoMultiplier } = useMemo(
     () => computeMultipliers(state.upgradesPurchased),
@@ -101,8 +112,8 @@ export function useGame() {
   );
 
   const perSecond = useMemo(
-    () => computePerSecond(state.ranksOwned, autoMultiplier),
-    [state.ranksOwned, autoMultiplier],
+    () => computePerSecond(state.ranksOwned, autoMultiplier, difficulty.prodMultiplier),
+    [state.ranksOwned, autoMultiplier, difficulty.prodMultiplier],
   );
 
   const nextCost = useCallback(
@@ -110,9 +121,18 @@ export function useGame() {
       const rank = RANKS.find((r) => r.id === rankId);
       if (!rank) return Infinity;
       const owned = state.ranksOwned[rankId] ?? 0;
-      return nextRankCost(rank.baseCost, owned);
+      return Math.ceil(nextRankCost(rank.baseCost, owned) * difficulty.costMultiplier);
     },
-    [state.ranksOwned],
+    [state.ranksOwned, difficulty.costMultiplier],
+  );
+
+  const upgradeCost = useCallback(
+    (upgradeId: UpgradeId) => {
+      const upg = UPGRADES.find((u) => u.id === upgradeId);
+      if (!upg) return Infinity;
+      return Math.ceil(upg.cost * difficulty.costMultiplier);
+    },
+    [difficulty.costMultiplier],
   );
 
   const click = useCallback(() => {
@@ -124,10 +144,11 @@ export function useGame() {
       const upg = UPGRADES.find((u) => u.id === upgradeId);
       if (!upg) return;
       if (state.upgradesPurchased.includes(upgradeId)) return;
-      if (state.approvals < upg.cost) return;
-      dispatch({ type: "PURCHASE_UPGRADE", upgradeId, cost: upg.cost });
+      const cost = Math.ceil(upg.cost * difficulty.costMultiplier);
+      if (state.approvals < cost) return;
+      dispatch({ type: "PURCHASE_UPGRADE", upgradeId, cost });
     },
-    [state.approvals, state.upgradesPurchased],
+    [state.approvals, state.upgradesPurchased, difficulty.costMultiplier],
   );
 
   const reset = useCallback(() => {
@@ -138,16 +159,20 @@ export function useGame() {
     dispatch({ type: "TICK", delta: amount });
   }, []);
 
+  const setDifficulty = useCallback((diff: DifficultyId) => {
+    dispatch({ type: "SET_DIFFICULTY", difficulty: diff });
+  }, []);
+
   const employ = useCallback(
     (rankId: RankId) => {
       const rank = RANKS.find((r) => r.id === rankId);
       if (!rank) return;
       const owned = state.ranksOwned[rankId] ?? 0;
-      const cost = nextRankCost(rank.baseCost, owned);
+      const cost = Math.ceil(nextRankCost(rank.baseCost, owned) * difficulty.costMultiplier);
       if (state.approvals < cost) return;
       dispatch({ type: "EMPLOY", rankId, cost });
     },
-    [state.approvals, state.ranksOwned],
+    [state.approvals, state.ranksOwned, difficulty.costMultiplier],
   );
 
   // dispatch마다 저장 — 불변 규칙 "데이터 일관성"
@@ -205,6 +230,8 @@ export function useGame() {
     purchaseUpgrade,
     reset,
     addBonus,
+    setDifficulty,
     nextCost,
+    upgradeCost,
   };
 }

@@ -12,10 +12,11 @@ type Props = {
   ranksOwned: GameState["ranksOwned"];
   chairmanReached: boolean;
   autoMultiplier: number;
+  costMultiplier: number;
   onEmploy: (rankId: RankId) => void;
 };
 
-export function WorkerList({ approvals, ranksOwned, chairmanReached, autoMultiplier, onEmploy }: Props) {
+export function WorkerList({ approvals, ranksOwned, chairmanReached, autoMultiplier, costMultiplier, onEmploy }: Props) {
   return (
     <section>
       <h2 className="text-xs font-bold uppercase mb-2 tracking-wide text-muted-foreground">
@@ -50,6 +51,7 @@ export function WorkerList({ approvals, ranksOwned, chairmanReached, autoMultipl
               owned={owned}
               approvals={approvals}
               autoMultiplier={autoMultiplier}
+              costMultiplier={costMultiplier}
               onEmploy={() => onEmploy(rank.id)}
             />
           );

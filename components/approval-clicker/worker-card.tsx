@@ -11,11 +11,12 @@ type Props = {
   owned: number;
   approvals: number;
   autoMultiplier: number;
+  costMultiplier: number;
   onEmploy: () => void;
 };
 
-function WorkerCardImpl({ rank, owned, approvals, autoMultiplier, onEmploy }: Props) {
-  const cost = nextRankCost(rank.baseCost, owned);
+function WorkerCardImpl({ rank, owned, approvals, autoMultiplier, costMultiplier, onEmploy }: Props) {
+  const cost = Math.ceil(nextRankCost(rank.baseCost, owned) * costMultiplier);
   const canAfford = approvals >= cost;
   const perSecond = owned * rank.basePerSecond * autoMultiplier;
 
