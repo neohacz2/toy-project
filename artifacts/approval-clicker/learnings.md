@@ -72,6 +72,18 @@ applied: not-yet
 **다시 마주칠 가능성**: 높음 — Radix UI 기반 controlled dialog에서 공통적으로 발생하는 패턴. onOpenChange를 사용할 때는 항상 어떤 경로로 닫히는지 추적이 필요함.
 
 ---
+category: code-review
+applied: not-yet
+---
+## [Critical] clickMultiplier 계산-적용 분리 함정
+
+**상황**: `computeMultipliers()`는 `clickMultiplier`를 올바르게 계산했지만, `reducer CLICK case`는 `approvals + 1`로 하드코딩됨. `click()`도 `{ type: "CLICK" }`만 dispatch. 테스트가 `clickMultiplier === 2`를 검증했지만 실제 클릭 결과를 검증하지 않아 green CI 하에서 숨겨짐.
+
+**판단**: CLICK action에 `amount: number` 페이로드 추가, `click()` 훅이 `clickMultiplier`를 dispatch. 테스트에 "stamp-pen 구매 후 클릭 1회 → approvals +2" 추가로 회귀 방지.
+
+**다시 마주칠 가능성**: 높음 — 파생값(multiplier)을 계산하고 표시만 하면서 실제 적용을 누락하는 패턴. computed → applied 경로를 테스트가 반드시 end-to-end로 커버해야 함.
+
+---
 category: architecture
 applied: not-yet
 ---
