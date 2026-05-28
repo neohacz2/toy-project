@@ -10,13 +10,14 @@ type Props = {
   rank: Rank;
   owned: number;
   approvals: number;
+  autoMultiplier: number;
   onEmploy: () => void;
 };
 
-function WorkerCardImpl({ rank, owned, approvals, onEmploy }: Props) {
+function WorkerCardImpl({ rank, owned, approvals, autoMultiplier, onEmploy }: Props) {
   const cost = nextRankCost(rank.baseCost, owned);
   const canAfford = approvals >= cost;
-  const perSecond = owned * rank.basePerSecond;
+  const perSecond = owned * rank.basePerSecond * autoMultiplier;
 
   return (
     <div className="border rounded-md p-3 bg-card flex items-center justify-between">

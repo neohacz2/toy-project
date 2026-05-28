@@ -135,6 +135,16 @@ describe("useGame — Task 4: 업그레이드 효과", () => {
     expect(result.current.state.approvals).toBe(0);
   });
 
+  it("stamp-pen 구매 후 클릭 1회 → approvals +2", () => {
+    const { result } = renderHook(() => useGame());
+    act(() => {
+      for (let i = 0; i < 100; i++) result.current.click();
+    });
+    act(() => result.current.purchaseUpgrade("stamp-pen"));
+    act(() => result.current.click());
+    expect(result.current.state.approvals).toBe(2);
+  });
+
   it("e-approval 구매 후 perSecond = 사원효율 × 2", () => {
     const { result } = renderHook(() => useGame());
     // 사원 고용 + e-approval 비용 합계 확보

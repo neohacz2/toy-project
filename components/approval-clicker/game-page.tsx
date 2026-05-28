@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { formatApprovals } from "@/lib/approval-clicker/format";
@@ -18,17 +18,19 @@ import { WorkerList } from "./worker-list";
 import { YagunCounter } from "./yagun-counter";
 
 export function GamePage() {
-  const { state, perSecond, click, employ, purchaseUpgrade, addBonus, reset } = useGame();
+  const { state, perSecond, autoMultiplier, click, employ, purchaseUpgrade, addBonus, reset } = useGame();
   const { quest, collectQuest } = useQuest(perSecond);
 
   const chairmanReached = state.chairmanReachedAt !== null;
+  // 마운트 시 이미 회장에 도달한 상태면 모달 표시 안 함 (재방문 방지)
+  const chairmanReachedOnMount = useRef(chairmanReached);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalShown, setModalShown] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
 
-  // 회장 첫 도달 시 1회만 모달 표시
+  // 회장 첫 도달 시 1회만 모달 표시 (재방문 시 재등장 없음)
   useEffect(() => {
-    if (chairmanReached && !modalShown) {
+    if (chairmanReached && !modalShown && !chairmanReachedOnMount.current) {
       setModalOpen(true);
       setModalShown(true);
     }
@@ -78,6 +80,7 @@ export function GamePage() {
             approvals={state.approvals}
             ranksOwned={state.ranksOwned}
             chairmanReached={chairmanReached}
+            autoMultiplier={autoMultiplier}
             onEmploy={employ}
           />
           <UpgradeList

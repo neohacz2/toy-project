@@ -8,7 +8,7 @@ import { loadGame, saveGame } from "@/lib/approval-clicker/storage";
 import type { GameState, RankId, UpgradeId } from "@/types/approval-clicker";
 
 type Action =
-  | { type: "CLICK" }
+  | { type: "CLICK"; amount: number }
   | { type: "EMPLOY"; rankId: RankId; cost: number }
   | { type: "TICK"; delta: number }
   | { type: "PURCHASE_UPGRADE"; upgradeId: UpgradeId; cost: number }
@@ -30,7 +30,7 @@ function initialState(): GameState {
 export function reducer(state: GameState, action: Action): GameState {
   switch (action.type) {
     case "CLICK":
-      return { ...state, approvals: state.approvals + 1 };
+      return { ...state, approvals: state.approvals + action.amount };
     case "EMPLOY": {
       const newOwned = (state.ranksOwned[action.rankId] ?? 0) + 1;
       const isFirstChairman =
@@ -116,8 +116,8 @@ export function useGame() {
   );
 
   const click = useCallback(() => {
-    dispatch({ type: "CLICK" });
-  }, []);
+    dispatch({ type: "CLICK", amount: clickMultiplier });
+  }, [clickMultiplier]);
 
   const purchaseUpgrade = useCallback(
     (upgradeId: UpgradeId) => {
@@ -199,6 +199,7 @@ export function useGame() {
     state,
     perSecond,
     clickMultiplier,
+    autoMultiplier,
     click,
     employ,
     purchaseUpgrade,

@@ -40,6 +40,7 @@ export function useQuest(perSecond: number) {
     const delay = randBetween(MIN_INTERVAL_MS, MAX_INTERVAL_MS);
     scheduleTimerRef.current = setTimeout(() => {
       if (document.visibilityState !== "visible") return;
+      if (perSecondRef.current <= 0) { scheduleNext(); return; }
       const bonusSec = randBetween(30, 90);
       const bonus = perSecondRef.current * bonusSec;
       currentBonusRef.current = bonus;
