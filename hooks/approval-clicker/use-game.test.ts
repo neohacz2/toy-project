@@ -271,3 +271,31 @@ describe("useGame — Task 2: 1Hz tick + visibility", () => {
     expect(result.current.state.approvals).toBeCloseTo(before + 0.1, 5);
   });
 });
+
+describe("useGame — Task 7: RESET 액션", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("reset() 호출 후 state가 초기값으로 돌아옴", () => {
+    const { result } = renderHook(() => useGame());
+    act(() => result.current.click());
+    act(() => result.current.click());
+    expect(result.current.state.approvals).toBe(2);
+
+    act(() => result.current.reset());
+    expect(result.current.state.approvals).toBe(0);
+    expect(result.current.state.ranksOwned).toEqual({});
+  });
+
+  it("reset() 후 localStorage도 초기 상태로 덮어씌워짐", () => {
+    const { result } = renderHook(() => useGame());
+    act(() => result.current.click());
+    act(() => result.current.reset());
+
+    const raw = JSON.parse(
+      localStorage.getItem("approval-clicker:v1") ?? "{}",
+    ) as Record<string, unknown>;
+    expect(raw.approvals).toBe(0);
+  });
+});
