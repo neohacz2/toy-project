@@ -1,7 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { saveGame } from "@/lib/approval-clicker/storage";
+import type { GameState } from "@/types/approval-clicker";
 import { act, renderHook } from "@testing-library/react";
 
 import { useGame } from "./use-game";
+
+// localStorage는 jsdom에서 전 테스트 공유됨 — 각 테스트 전 비움
+beforeEach(() => {
+  localStorage.clear();
+});
 
 describe("useGame — Task 1: clicks", () => {
   it("starts with 0 approvals", () => {
@@ -77,6 +85,32 @@ describe("useGame — Task 2: employment", () => {
 
     act(() => result.current.employ("staff"));
     expect(result.current.perSecond).toBeCloseTo(0.2, 5);
+  });
+});
+
+describe("useGame — Task 3: localStorage 영속화", () => {
+
+  it("마운트 시 localStorage에 저장된 상태 복원", () => {
+    const saved: GameState = {
+      approvals: 500,
+      ranksOwned: { staff: 2 },
+      upgradesPurchased: [],
+      chairmanReachedAt: null,
+      gameStartedAt: 1000000,
+    };
+    saveGame(saved);
+    const { result } = renderHook(() => useGame());
+    expect(result.current.state.approvals).toBe(500);
+    expect(result.current.state.ranksOwned.staff).toBe(2);
+  });
+
+  it("CLICK dispatch 후 localStorage approvals가 상태와 일치 (1초 이내 동기화)", async () => {
+    const { result } = renderHook(() => useGame());
+    act(() => result.current.click());
+    const raw = JSON.parse(
+      localStorage.getItem("approval-clicker:v1") ?? "{}",
+    ) as Record<string, unknown>;
+    expect(raw.approvals).toBe(result.current.state.approvals);
   });
 });
 

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useReducer } from "react";
 
 import { RANKS } from "@/config/approval-clicker";
 import { nextRankCost } from "@/lib/approval-clicker/math";
+import { loadGame, saveGame } from "@/lib/approval-clicker/storage";
 import type { GameState, RankId } from "@/types/approval-clicker";
 
 type Action =
@@ -12,6 +13,9 @@ type Action =
   | { type: "TICK"; delta: number };
 
 function initialState(): GameState {
+  // lazyInit: 마운트 시 localStorage에서 이전 진행 복원
+  const saved = typeof window !== "undefined" ? loadGame() : null;
+  if (saved) return saved;
   return {
     approvals: 0,
     ranksOwned: {},
@@ -83,6 +87,11 @@ export function useGame() {
     },
     [state.approvals, state.ranksOwned],
   );
+
+  // dispatch마다 저장 — 불변 규칙 "데이터 일관성"
+  useEffect(() => {
+    saveGame(state);
+  }, [state]);
 
   // 1Hz tick — 활성 탭일 때만. ranksOwned 변경 시 재시작 (perSecond 갱신).
   useEffect(() => {

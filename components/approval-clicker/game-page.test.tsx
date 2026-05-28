@@ -1,8 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { GamePage } from "./game-page";
+
+// localStorage가 jsdom에서 테스트 간 공유되므로 각 테스트 전 비움
+beforeEach(() => {
+  localStorage.clear();
+});
 
 describe("GamePage — Scenario 1: 첫 진입 + 도장 클릭", () => {
   it("첫 진입 시 누적 결재 0건, 초당 자동 결재 0.0건/초 표시", () => {
@@ -60,8 +65,8 @@ describe("GamePage — Scenario 2: 사원 고용 + 자동 결재", () => {
 
     await user.click(screen.getByRole("button", { name: "사원 +1 고용" }));
 
-    expect(screen.getByText("0건")).toBeInTheDocument(); // 누적 결재 차감
+    expect(screen.getByText("0건")).toBeInTheDocument(); // 누적 결재 차감 (StatsDisplay)
     expect(screen.getByText("×1")).toBeInTheDocument();
-    expect(screen.getByText("18건")).toBeInTheDocument(); // 다음 가격 ceil(15*1.15)
+    expect(screen.getByText("18건")).toBeInTheDocument(); // 다음 가격 ceil(15*1.15) — WorkerCard
   });
 });
