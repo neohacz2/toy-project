@@ -25,7 +25,11 @@ export function WorkerList({ approvals, ranksOwned, chairmanReached, autoMultipl
         {RANKS.map((rank) => {
           // 명예회장은 chairmanReached 플래그로 별도 잠금 해제
           const isHonorary = rank.id === "honorary-chairman";
-          const unlocked = isHonorary ? chairmanReached : approvals >= rank.unlockAt;
+          const owned = ranksOwned[rank.id] ?? 0;
+          // 한 번이라도 고용했으면 결재 수 무관하게 계속 표시
+          const unlocked = isHonorary
+            ? chairmanReached
+            : approvals >= rank.unlockAt || owned > 0;
 
           if (!unlocked) {
             return (
@@ -43,7 +47,7 @@ export function WorkerList({ approvals, ranksOwned, chairmanReached, autoMultipl
             <WorkerCard
               key={rank.id}
               rank={rank}
-              owned={ranksOwned[rank.id] ?? 0}
+              owned={owned}
               approvals={approvals}
               autoMultiplier={autoMultiplier}
               onEmploy={() => onEmploy(rank.id)}
