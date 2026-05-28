@@ -80,7 +80,6 @@ export function StampButton({ onClick }: Props) {
       )}
 
       <button
-        key={animKey}
         type="button"
         onClick={handleClick}
         aria-label="도장 클릭"
@@ -90,10 +89,12 @@ export function StampButton({ onClick }: Props) {
           "transition-[box-shadow] active:scale-95 hover:bg-background",
           "cursor-pointer",
           tierGlow[tier],
-          shakeClass,
         )}
       >
-        <Stamp className="size-16" strokeWidth={1.5} />
+        {/* key 변경으로 shake 애니메이션 재실행 — 버튼은 유지 */}
+        <span key={animKey} className={shakeClass}>
+          <Stamp className="size-16" strokeWidth={1.5} />
+        </span>
       </button>
     </div>
   );
