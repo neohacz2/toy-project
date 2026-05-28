@@ -21,7 +21,7 @@ function formatElapsed(ms: number): string {
 export { formatElapsed };
 
 export function YagunCounter({ gameStartedAt }: Props) {
-  const [elapsed, setElapsed] = useState(() => Date.now() - gameStartedAt);
+  const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
     setElapsed(Date.now() - gameStartedAt);
