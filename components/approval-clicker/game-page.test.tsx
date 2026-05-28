@@ -5,10 +5,10 @@ import userEvent from "@testing-library/user-event";
 import { GamePage } from "./game-page";
 
 describe("GamePage — Scenario 1: 첫 진입 + 도장 클릭", () => {
-  it("첫 진입 시 누적 결재 0건, 초당 자동 0.0건/초 표시", () => {
+  it("첫 진입 시 누적 결재 0건, 초당 자동 결재 0.0건/초 표시", () => {
     render(<GamePage />);
     expect(screen.getByText("0건")).toBeInTheDocument();
-    expect(screen.getByText("초당 +0.0건/초")).toBeInTheDocument();
+    expect(screen.getByText("초당 자동 결재 0.0건/초")).toBeInTheDocument();
   });
 
   it("도장 1회 클릭 → 누적 결재 1건", async () => {
@@ -36,7 +36,32 @@ describe("GamePage — Scenario 1: 첫 진입 + 도장 클릭", () => {
 
   it("Task 1: 사원 [+1 고용] 버튼은 비활성 상태 (가격 미충족)", () => {
     render(<GamePage />);
-    const employBtn = screen.getByRole("button", { name: "+1 고용" });
+    const employBtn = screen.getByRole("button", { name: "사원 +1 고용" });
     expect(employBtn).toBeDisabled();
+  });
+});
+
+describe("GamePage — Scenario 2: 사원 고용 + 자동 결재", () => {
+  it("도장 15회 클릭 후 사원 [+1 고용] 활성", async () => {
+    const user = userEvent.setup();
+    render(<GamePage />);
+    const stamp = screen.getByRole("button", { name: "도장 클릭" });
+    for (let i = 0; i < 15; i++) await user.click(stamp);
+
+    const employBtn = screen.getByRole("button", { name: "사원 +1 고용" });
+    expect(employBtn).toBeEnabled();
+  });
+
+  it("사원 고용 → 결재 0건 + 사원 ×1 + 다음 가격 18건 표시", async () => {
+    const user = userEvent.setup();
+    render(<GamePage />);
+    const stamp = screen.getByRole("button", { name: "도장 클릭" });
+    for (let i = 0; i < 15; i++) await user.click(stamp);
+
+    await user.click(screen.getByRole("button", { name: "사원 +1 고용" }));
+
+    expect(screen.getByText("0건")).toBeInTheDocument(); // 누적 결재 차감
+    expect(screen.getByText("×1")).toBeInTheDocument();
+    expect(screen.getByText("18건")).toBeInTheDocument(); // 다음 가격 ceil(15*1.15)
   });
 });

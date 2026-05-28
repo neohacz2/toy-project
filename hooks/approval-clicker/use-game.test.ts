@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 
 import { useGame } from "./use-game";
@@ -14,6 +14,11 @@ describe("useGame — Task 1: clicks", () => {
     expect(result.current.state.ranksOwned).toEqual({});
   });
 
+  it("starts with perSecond 0", () => {
+    const { result } = renderHook(() => useGame());
+    expect(result.current.perSecond).toBe(0);
+  });
+
   it("increments approvals by 1 on click", () => {
     const { result } = renderHook(() => useGame());
     act(() => result.current.click());
@@ -26,5 +31,137 @@ describe("useGame — Task 1: clicks", () => {
       for (let i = 0; i < 50; i++) result.current.click();
     });
     expect(result.current.state.approvals).toBe(50);
+  });
+});
+
+describe("useGame — Task 2: employment", () => {
+  it("가격 미충족 시 employ는 no-op", () => {
+    const { result } = renderHook(() => useGame());
+    act(() => result.current.employ("staff"));
+    expect(result.current.state.ranksOwned.staff).toBeUndefined();
+    expect(result.current.state.approvals).toBe(0);
+  });
+
+  it("가격 충족 시 사원 고용 → 보유 +1, 결재 정확히 차감", () => {
+    const { result } = renderHook(() => useGame());
+    act(() => {
+      for (let i = 0; i < 15; i++) result.current.click();
+    });
+    expect(result.current.state.approvals).toBe(15);
+    act(() => result.current.employ("staff"));
+    expect(result.current.state.ranksOwned.staff).toBe(1);
+    expect(result.current.state.approvals).toBe(0);
+  });
+
+  it("다음 사원 고용 가격은 ×1.15 (ceil)", () => {
+    const { result } = renderHook(() => useGame());
+    act(() => {
+      for (let i = 0; i < 100; i++) result.current.click();
+    });
+    expect(result.current.nextCost("staff")).toBe(15);
+
+    act(() => result.current.employ("staff"));
+    expect(result.current.nextCost("staff")).toBe(Math.ceil(15 * 1.15)); // 18
+
+    act(() => result.current.employ("staff"));
+    expect(result.current.nextCost("staff")).toBe(Math.ceil(15 * 1.15 * 1.15)); // 20
+  });
+
+  it("사원 고용 후 perSecond = 사원 효율 합계", () => {
+    const { result } = renderHook(() => useGame());
+    act(() => {
+      for (let i = 0; i < 100; i++) result.current.click();
+    });
+    act(() => result.current.employ("staff"));
+    expect(result.current.perSecond).toBeCloseTo(0.1, 5);
+
+    act(() => result.current.employ("staff"));
+    expect(result.current.perSecond).toBeCloseTo(0.2, 5);
+  });
+});
+
+describe("useGame — Task 2: 1Hz tick + visibility", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "visible",
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("사원 1명 보유 + 1초 → perSecond만큼 누적 결재 증가", () => {
+    const { result } = renderHook(() => useGame());
+    act(() => {
+      for (let i = 0; i < 15; i++) result.current.click();
+    });
+    act(() => result.current.employ("staff"));
+    expect(result.current.state.approvals).toBe(0);
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(result.current.state.approvals).toBeCloseTo(0.1, 5);
+
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(result.current.state.approvals).toBeCloseTo(0.3, 5);
+  });
+
+  it("탭이 hidden일 때 tick 정지", () => {
+    const { result } = renderHook(() => useGame());
+    act(() => {
+      for (let i = 0; i < 15; i++) result.current.click();
+    });
+    act(() => result.current.employ("staff"));
+
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "hidden",
+    });
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+    const before = result.current.state.approvals;
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(result.current.state.approvals).toBe(before);
+  });
+
+  it("hidden → visible 복귀 시 tick 재개", () => {
+    const { result } = renderHook(() => useGame());
+    act(() => {
+      for (let i = 0; i < 15; i++) result.current.click();
+    });
+    act(() => result.current.employ("staff"));
+
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "hidden",
+    });
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "visible",
+    });
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    const before = result.current.state.approvals;
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(result.current.state.approvals).toBeCloseTo(before + 0.1, 5);
   });
 });

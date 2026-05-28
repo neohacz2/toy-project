@@ -6,10 +6,10 @@ import { useGame } from "@/hooks/approval-clicker/use-game";
 
 import { StampButton } from "./stamp-button";
 import { StatsDisplay } from "./stats-display";
-import { WorkerListPlaceholder } from "./worker-list-placeholder";
+import { WorkerList } from "./worker-list";
 
 export function GamePage() {
-  const { state, click } = useGame();
+  const { state, perSecond, click, employ } = useGame();
 
   return (
     <main className="max-w-5xl mx-auto p-6">
@@ -26,7 +26,7 @@ export function GamePage() {
 
       <div className="grid grid-cols-1 md:grid-cols-[1fr_1.4fr] gap-6">
         <div className="flex flex-col items-center md:py-6">
-          <StatsDisplay approvals={state.approvals} perSecond={0} />
+          <StatsDisplay approvals={state.approvals} perSecond={perSecond} />
           <div className="my-4">
             <StampButton onClick={click} />
           </div>
@@ -36,7 +36,11 @@ export function GamePage() {
         </div>
 
         <div className="flex flex-col gap-5">
-          <WorkerListPlaceholder />
+          <WorkerList
+            approvals={state.approvals}
+            ranksOwned={state.ranksOwned}
+            onEmploy={employ}
+          />
         </div>
       </div>
     </main>

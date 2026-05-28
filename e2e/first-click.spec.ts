@@ -13,7 +13,7 @@ test.describe("Scenario 1 — 첫 진입 + 도장 클릭", () => {
     await page.goto("/");
 
     await expect(page.getByText(/0건$/).first()).toBeVisible();
-    await expect(page.getByText("초당 +0.0건/초")).toBeVisible();
+    await expect(page.getByText("초당 자동 결재 0.0건/초")).toBeVisible();
   });
 
   test("도장 1회 클릭 → 누적 결재 1건", async ({ page }) => {
