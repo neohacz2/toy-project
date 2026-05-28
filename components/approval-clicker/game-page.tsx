@@ -6,10 +6,13 @@ import { useGame } from "@/hooks/approval-clicker/use-game";
 
 import { StampButton } from "./stamp-button";
 import { StatsDisplay } from "./stats-display";
+import { UpgradeList } from "./upgrade-list";
 import { WorkerList } from "./worker-list";
 
 export function GamePage() {
-  const { state, perSecond, click, employ } = useGame();
+  const { state, perSecond, click, employ, purchaseUpgrade } = useGame();
+
+  const chairmanReached = state.chairmanReachedAt !== null;
 
   return (
     <main className="max-w-5xl mx-auto p-6">
@@ -39,7 +42,13 @@ export function GamePage() {
           <WorkerList
             approvals={state.approvals}
             ranksOwned={state.ranksOwned}
+            chairmanReached={chairmanReached}
             onEmploy={employ}
+          />
+          <UpgradeList
+            approvals={state.approvals}
+            upgradesPurchased={state.upgradesPurchased}
+            onPurchase={purchaseUpgrade}
           />
         </div>
       </div>

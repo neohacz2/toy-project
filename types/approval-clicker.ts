@@ -15,6 +15,10 @@ export type UpgradeId =
   | "fast-track"
   | "remote-work";
 
+export type UpgradeEffect =
+  | { type: "click-multiplier"; value: number }
+  | { type: "auto-multiplier"; value: number };
+
 export type GameState = {
   approvals: number;
   ranksOwned: Partial<Record<RankId, number>>;

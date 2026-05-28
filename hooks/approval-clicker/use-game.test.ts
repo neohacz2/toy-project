@@ -88,6 +88,44 @@ describe("useGame — Task 2: employment", () => {
   });
 });
 
+describe("useGame — Task 4: 업그레이드 효과", () => {
+  it("stamp-pen 구매 후 clickMultiplier = 2", () => {
+    const { result } = renderHook(() => useGame());
+    // stamp-pen 비용 = 100건
+    act(() => {
+      for (let i = 0; i < 100; i++) result.current.click();
+    });
+    act(() => result.current.purchaseUpgrade("stamp-pen"));
+    expect(result.current.clickMultiplier).toBe(2);
+    expect(result.current.state.upgradesPurchased).toContain("stamp-pen");
+    expect(result.current.state.approvals).toBe(0);
+  });
+
+  it("e-approval 구매 후 perSecond = 사원효율 × 2", () => {
+    const { result } = renderHook(() => useGame());
+    // 사원 고용 + e-approval 비용 합계 확보
+    act(() => {
+      for (let i = 0; i < 600; i++) result.current.click();
+    });
+    act(() => result.current.employ("staff"));
+    act(() => result.current.purchaseUpgrade("e-approval"));
+    // 사원 1명 × 0.1 × autoMultiplier(2) = 0.2
+    expect(result.current.perSecond).toBeCloseTo(0.2, 5);
+  });
+
+  it("이미 구매한 업그레이드 재구매는 no-op", () => {
+    const { result } = renderHook(() => useGame());
+    act(() => {
+      for (let i = 0; i < 300; i++) result.current.click();
+    });
+    act(() => result.current.purchaseUpgrade("stamp-pen"));
+    const approvalsAfterFirst = result.current.state.approvals;
+    act(() => result.current.purchaseUpgrade("stamp-pen"));
+    expect(result.current.state.approvals).toBe(approvalsAfterFirst);
+    expect(result.current.state.upgradesPurchased.filter((id) => id === "stamp-pen")).toHaveLength(1);
+  });
+});
+
 describe("useGame — Task 3: localStorage 영속화", () => {
 
   it("마운트 시 localStorage에 저장된 상태 복원", () => {
