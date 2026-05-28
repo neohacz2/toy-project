@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wireframe: approval-clicker</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  :root {
+    --w-bg: #f5f5f5;
+    --w-border: #ccc;
+    --w-text: #555;
+    --w-muted: #aaa;
+    --w-fill: #eee;
+  }
+
+  * {
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    color: var(--w-text);
+  }
+
+  body { background: var(--w-bg); }
+
+  /* Screen nav */
+  nav { position: sticky; top: 0; z-index: 40; background: var(--w-bg); border-bottom: 1px solid var(--w-border); }
+  nav button { cursor: pointer; font-size: 13px; }
+  nav button:hover { background: var(--w-fill); border-radius: 4px; }
+  nav button.active { font-weight: bold; border-bottom: 2px solid var(--w-text); }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* Viewport toggle */
+  .vp-toggle button {
+    font-size: 12px; padding: 2px 8px;
+    border: 1px solid var(--w-border); cursor: pointer; background: white;
+  }
+  .vp-toggle button:first-child { border-radius: 4px 0 0 4px; }
+  .vp-toggle button:last-child { border-radius: 0 4px 4px 0; border-left: none; }
+  .vp-toggle button.active { background: var(--w-text); color: white; }
+
+  /* Mobile viewport frame */
+  body.viewport-mobile .screen-content {
+    max-width: 375px !important;
+    margin: 24px auto !important;
+    border: 2px solid var(--w-border);
+    border-radius: 24px;
+    min-height: 667px;
+    background: white;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    padding: 32px 16px !important;
+  }
+
+  /* Screen Notes */
+  .screen-notes {
+    background: #fffde7;
+    border-left: 3px solid #ffd54f;
+    padding: 12px 16px;
+    margin-top: 24px;
+    font-size: 13px;
+    border-radius: 0 4px 4px 0;
+  }
+  .screen-notes summary {
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 12px;
+    color: #b0a050;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .screen-notes p { margin: 6px 0 2px; color: #777; }
+  .screen-notes ul { margin: 4px 0 0 16px; padding: 0; color: #777; }
+  .screen-notes li { margin: 2px 0; }
+
+  /* Wireframe custom */
+  .w-stamp {
+    width: 160px; height: 160px; border-radius: 50%;
+    border: 4px solid var(--w-text);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; user-select: none;
+    background: var(--w-fill);
+    transition: transform 0.05s;
+  }
+  .w-stamp:hover { background: white; }
+  .w-stamp:active { transform: scale(0.96); background: white; }
+  .w-stamp i { width: 72px; height: 72px; stroke-width: 1.5; }
+  .w-share-stamp i { width: 44px; height: 44px; stroke-width: 1.5; }
+
+  .w-card {
+    border: 1px solid var(--w-border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    background: white;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px;
+  }
+  .w-card.locked {
+    opacity: 0.5;
+    background: var(--w-fill);
+  }
+  .w-card.locked .w-buy { display: none; }
+  .w-buy {
+    border: 1px solid var(--w-text);
+    border-radius: 4px;
+    padding: 4px 10px;
+    background: white;
+    cursor: pointer;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .w-buy:disabled, .w-buy.disabled {
+    border-color: var(--w-border);
+    color: var(--w-muted);
+    cursor: not-allowed;
+    background: var(--w-fill);
+  }
+
+  /* Modal overlay */
+  .w-modal-bg {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 24px;
+    z-index: 10;
+  }
+  body.viewport-desktop .w-modal-bg { border-radius: 0; position: fixed; }
+  .w-modal {
+    background: white;
+    border: 1px solid var(--w-border);
+    border-radius: 12px;
+    padding: 24px;
+    max-width: 340px;
+    width: 90%;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+  }
+  body.viewport-desktop .w-modal { max-width: 480px; }
+
+  .w-share-card {
+    border: 2px dashed var(--w-border);
+    border-radius: 8px;
+    padding: 20px;
+    text-align: center;
+    background: var(--w-fill);
+    margin: 16px 0;
+  }
+
+  /* 신규 안건 popup */
+  .w-quest-popup {
+    position: absolute;
+    top: 38%;
+    right: 8%;
+    border: 2px solid var(--w-text);
+    background: white;
+    border-radius: 8px;
+    padding: 12px 14px;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    z-index: 5;
+    animation: bobble 1.2s ease-in-out infinite alternate;
+  }
+  @keyframes bobble { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+
+  /* Menu dropdown indicator */
+  .w-menu-dropdown {
+    position: absolute;
+    top: 36px; right: 0;
+    background: white;
+    border: 1px solid var(--w-border);
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    padding: 6px;
+    z-index: 20;
+    min-width: 140px;
+  }
+  .w-menu-dropdown button {
+    display: block; width: 100%;
+    text-align: left; padding: 6px 10px;
+    border-radius: 4px; cursor: pointer;
+    background: transparent; border: none;
+    font-size: 13px;
+  }
+  .w-menu-dropdown button:hover { background: var(--w-fill); }
+</style>
+</head>
+<body class="p-0 m-0 viewport-mobile">
+
+<nav class="flex items-center gap-4 px-6 py-2">
+  <span class="text-xs" style="color:var(--w-muted)">wireframe</span>
+  <button id="nav-0" onclick="show(0)" class="px-2 py-1">메인 게임</button>
+  <button id="nav-1" onclick="show(1)" class="px-2 py-1">📩 신규 안건</button>
+  <button id="nav-2" onclick="show(2)" class="px-2 py-1">🎉 회장 도달</button>
+  <button id="nav-3" onclick="show(3)" class="px-2 py-1">리셋 확인</button>
+  <div class="vp-toggle flex ml-auto">
+    <button id="vp-desktop" onclick="setViewport('desktop')">Desktop</button>
+    <button id="vp-mobile" onclick="setViewport('mobile')" class="active">Mobile</button>
+  </div>
+</nav>
+
+<!-- ────────────────────────────────────────────────────────────── -->
+<!-- Screen 0: 메인 게임 (canonical mid-play layout) -->
+<!-- ────────────────────────────────────────────────────────────── -->
+<div id="screen-0" class="screen" data-scenario="scenario-1, scenario-2, scenario-3, scenario-6">
+  <div class="screen-content @container max-w-5xl mx-auto p-6 relative">
+
+    <!-- Header -->
+    <header class="flex items-center justify-between mb-4 pb-3" style="border-bottom:1px solid var(--w-border)">
+      <h1 class="text-lg font-bold">결재 클릭커</h1>
+      <div class="flex items-center gap-3 relative">
+        <span class="text-xs" style="color:var(--w-muted)">🌙 오늘 야근 02:34:12</span>
+        <button class="w-7 h-7 rounded border flex items-center justify-center" style="border-color:var(--w-border)" title="메뉴">
+          <i data-lucide="more-vertical" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main: stamp + lists -->
+    <div class="grid grid-cols-1 @md:grid-cols-[1fr_1.4fr] gap-6">
+
+      <!-- Left: stats + stamp -->
+      <div class="flex flex-col items-center @md:py-6">
+        <div class="text-center mb-4">
+          <div class="text-3xl font-bold" style="color:var(--w-text)">1,234건</div>
+          <div class="text-xs mt-1" style="color:var(--w-muted)">초당 +12.3건/초</div>
+        </div>
+
+        <div class="w-stamp my-4" title="도장">
+          <i data-lucide="stamp"></i>
+        </div>
+
+        <p class="text-center text-xs mt-2" style="color:var(--w-muted)">↑ 도장 클릭 +1건</p>
+      </div>
+
+      <!-- Right: 자동 결재자 + 업그레이드 -->
+      <div class="space-y-5">
+
+        <section>
+          <h2 class="text-xs font-bold uppercase mb-2 tracking-wide" style="color:var(--w-muted)">자동 결재자</h2>
+          <div class="space-y-2">
+
+            <!-- 사원 (보유, 활성) -->
+            <div class="w-card">
+              <div>
+                <div class="font-semibold text-sm">사원 <span class="text-xs ml-1" style="color:var(--w-muted)">×3</span></div>
+                <div class="text-xs mt-0.5" style="color:var(--w-muted)">초당 +0.3건/초</div>
+              </div>
+              <div class="text-right">
+                <div class="text-xs mb-1">23건</div>
+                <button class="w-buy">+1 고용</button>
+              </div>
+            </div>
+
+            <!-- 대리 (보유, 활성) -->
+            <div class="w-card">
+              <div>
+                <div class="font-semibold text-sm">대리 <span class="text-xs ml-1" style="color:var(--w-muted)">×1</span></div>
+                <div class="text-xs mt-0.5" style="color:var(--w-muted)">초당 +1.0건/초</div>
+              </div>
+              <div class="text-right">
+                <div class="text-xs mb-1">115건</div>
+                <button class="w-buy">+1 고용</button>
+              </div>
+            </div>
+
+            <!-- 과장 (활성, 보유 0, 가격 부족) -->
+            <div class="w-card">
+              <div>
+                <div class="font-semibold text-sm">과장 <span class="text-xs ml-1" style="color:var(--w-muted)">×0</span></div>
+                <div class="text-xs mt-0.5" style="color:var(--w-muted)">초당 +8.0건/초</div>
+              </div>
+              <div class="text-right">
+                <div class="text-xs mb-1">1,100건</div>
+                <button class="w-buy disabled" disabled>+1 고용</button>
+              </div>
+            </div>
+
+            <!-- 차장 (잠금) -->
+            <div class="w-card locked">
+              <div>
+                <div class="font-semibold text-sm flex items-center gap-1">
+                  <i data-lucide="lock" class="w-3 h-3"></i> 차장
+                </div>
+                <div class="text-xs mt-0.5" style="color:var(--w-muted)">결재 6,000건 누적 시 공개</div>
+              </div>
+              <div class="text-xs" style="color:var(--w-muted)">잠금</div>
+            </div>
+
+            <!-- 부장~회장 (잠금, 한 줄 요약) -->
+            <div class="w-card locked">
+              <div>
+                <div class="font-semibold text-sm flex items-center gap-1">
+                  <i data-lucide="lock" class="w-3 h-3"></i> 부장 · 임원 · 사장 · 회장
+                </div>
+                <div class="text-xs mt-0.5" style="color:var(--w-muted)">잠금 해제 시 개별 카드로 분리 표시</div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <section>
+          <h2 class="text-xs font-bold uppercase mb-2 tracking-wide" style="color:var(--w-muted)">업그레이드</h2>
+          <div class="space-y-2">
+
+            <!-- 결재 펜 (구매됨) -->
+            <div class="w-card" style="background:var(--w-fill)">
+              <div>
+                <div class="font-semibold text-sm flex items-center gap-1.5">
+                  <i data-lucide="check" class="w-4 h-4"></i> 결재 펜 업그레이드
+                </div>
+                <div class="text-xs mt-0.5" style="color:var(--w-muted)">클릭당 결재 ×2 (구매됨)</div>
+              </div>
+            </div>
+
+            <!-- 전자결재 (활성, 구매 가능) -->
+            <div class="w-card">
+              <div>
+                <div class="font-semibold text-sm">전자결재 시스템</div>
+                <div class="text-xs mt-0.5" style="color:var(--w-muted)">자동 결재 효율 ×2</div>
+              </div>
+              <div class="text-right">
+                <div class="text-xs mb-1">500건</div>
+                <button class="w-buy">구매</button>
+              </div>
+            </div>
+
+            <!-- 잠금 업그레이드 -->
+            <div class="w-card locked">
+              <div>
+                <div class="font-semibold text-sm flex items-center gap-1">
+                  <i data-lucide="lock" class="w-3 h-3"></i> 패스트트랙 · 임원 보좌관 · 재택근무
+                </div>
+                <div class="text-xs mt-0.5" style="color:var(--w-muted)">잠금 해제 시 개별 카드로 분리 표시</div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <div class="screen-notes">
+      <details open>
+        <summary>Notes — 메인 게임 (시나리오 1, 2, 3, 6)</summary>
+        <p>전체 게임의 캐노니컬 레이아웃. 누적 결재 1,234건 시점의 mid-play 상태.</p>
+        <ul>
+          <li>트리거: 첫 진입 또는 재방문 시 (localStorage 자동 복원)</li>
+          <li>인터랙션: 도장 클릭 → 누적 +1 / [+1 고용] 클릭 → 결재 차감 + 자동 결재자 +1 / [구매] 클릭 → 업그레이드 효과 적용 / 메뉴 ⋮ 클릭 → 리셋 옵션</li>
+          <li>전환: 활성 안건 등장 시 화면 위에 팝업 오버레이 / 회장 첫 고용 시 회장 도달 모달 / 메뉴 → 리셋 클릭 시 리셋 확인 모달</li>
+          <li>시나리오 1 (첫 진입): 누적 0건, 사원만 표시, 그 외 모두 잠금, 업그레이드 영역 비어있음 또는 한 줄 요약</li>
+          <li>시나리오 6 (재방문): 동일 레이아웃 + 진행 상태 복원, 모달 재등장 없음</li>
+        </ul>
+      </details>
+    </div>
+
+  </div>
+</div>
+
+<!-- ────────────────────────────────────────────────────────────── -->
+<!-- Screen 1: 신규 안건 팝업 (Scenario 4) -->
+<!-- ────────────────────────────────────────────────────────────── -->
+<div id="screen-1" class="screen" data-scenario="scenario-4">
+  <div class="screen-content @container max-w-5xl mx-auto p-6 relative">
+
+    <!-- (메인 게임 레이아웃 동일, 신규 안건 팝업이 오버레이) -->
+    <header class="flex items-center justify-between mb-4 pb-3" style="border-bottom:1px solid var(--w-border)">
+      <h1 class="text-lg font-bold">결재 클릭커</h1>
+      <div class="flex items-center gap-3">
+        <span class="text-xs" style="color:var(--w-muted)">🌙 오늘 야근 02:34:18</span>
+        <button class="w-7 h-7 rounded border flex items-center justify-center" style="border-color:var(--w-border)">
+          <i data-lucide="more-vertical" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 @md:grid-cols-[1fr_1.4fr] gap-6 relative">
+
+      <div class="flex flex-col items-center @md:py-6">
+        <div class="text-center mb-4">
+          <div class="text-3xl font-bold">1,234건</div>
+          <div class="text-xs mt-1" style="color:var(--w-muted)">초당 +12.3건/초</div>
+        </div>
+        <div class="w-stamp my-4">
+          <i data-lucide="stamp"></i>
+        </div>
+        <p class="text-center text-xs mt-2" style="color:var(--w-muted)">↑ 도장 클릭 +1건</p>
+      </div>
+
+      <div class="space-y-5">
+        <section>
+          <h2 class="text-xs font-bold uppercase mb-2 tracking-wide" style="color:var(--w-muted)">자동 결재자</h2>
+          <div class="space-y-2">
+            <div class="w-card">
+              <div>
+                <div class="font-semibold text-sm">사원 <span class="text-xs ml-1" style="color:var(--w-muted)">×3</span></div>
+                <div class="text-xs mt-0.5" style="color:var(--w-muted)">초당 +0.3건/초</div>
+              </div>
+              <div class="text-right">
+                <div class="text-xs mb-1">23건</div>
+                <button class="w-buy">+1 고용</button>
+              </div>
+            </div>
+            <div class="w-card">
+              <div>
+                <div class="font-semibold text-sm">대리 <span class="text-xs ml-1" style="color:var(--w-muted)">×1</span></div>
+                <div class="text-xs mt-0.5" style="color:var(--w-muted)">초당 +1.0건/초</div>
+              </div>
+              <div class="text-right">
+                <div class="text-xs mb-1">115건</div>
+                <button class="w-buy">+1 고용</button>
+              </div>
+            </div>
+            <div class="w-card locked">
+              <div>
+                <div class="font-semibold text-sm flex items-center gap-1">
+                  <i data-lucide="lock" class="w-3 h-3"></i> 과장 외 6단계
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 📩 신규 안건 팝업 (오버레이) -->
+      <div class="w-quest-popup">
+        <div class="text-lg mb-1">📩</div>
+        <div class="text-xs font-bold mb-1">신규 안건</div>
+        <div class="text-xs mb-2" style="color:var(--w-muted)">+456건 보너스</div>
+        <button class="w-buy">받기</button>
+        <div class="text-[10px] mt-1" style="color:var(--w-muted)">8초 후 사라짐</div>
+      </div>
+
+    </div>
+
+    <div class="screen-notes">
+      <details open>
+        <summary>Notes — 신규 안건 팝업 (시나리오 4)</summary>
+        <p>활성 플레이 중 60초 ±30초 간격으로 안건 버튼이 한 번에 1개 등장.</p>
+        <ul>
+          <li>트리거: 마지막 안건 이후 30~90초 경과 + 탭이 활성(visible) 상태</li>
+          <li>인터랙션: [받기] 클릭 → 누적 결재에 보너스 추가 + 토스트 "📩 +N건 결재 완료" / 무시 → 10초 후 자동 사라짐</li>
+          <li>전환: 클릭 또는 만료 시 메인 화면으로 복귀, 다음 안건은 30~90초 후</li>
+          <li>위치: 도장이나 핵심 버튼을 가리지 않는 위치 (우측 상단/중단 영역)</li>
+          <li>탭이 비활성/숨김 동안에는 새 안건이 등장하지 않음</li>
+        </ul>
+      </details>
+    </div>
+
+  </div>
+</div>
+
+<!-- ────────────────────────────────────────────────────────────── -->
+<!-- Screen 2: 회장 도달 모달 + 공유 카드 (Scenario 5) -->
+<!-- ────────────────────────────────────────────────────────────── -->
+<div id="screen-2" class="screen" data-scenario="scenario-5">
+  <div class="screen-content @container max-w-5xl mx-auto p-6 relative" style="min-height:600px;">
+
+    <!-- (배경: 메인 화면의 단순화된 모습) -->
+    <header class="flex items-center justify-between mb-4 pb-3" style="border-bottom:1px solid var(--w-border)">
+      <h1 class="text-lg font-bold">결재 클릭커</h1>
+      <div class="flex items-center gap-3">
+        <span class="text-xs" style="color:var(--w-muted)">🌙 오늘 야근 12:34:56</span>
+        <button class="w-7 h-7 rounded border flex items-center justify-center" style="border-color:var(--w-border)">
+          <i data-lucide="more-vertical" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <div class="opacity-40 pointer-events-none">
+      <div class="flex flex-col items-center my-8">
+        <div class="text-3xl font-bold">1,234,567,890건</div>
+        <div class="w-stamp my-4">
+          <i data-lucide="stamp"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- 모달 오버레이 -->
+    <div class="w-modal-bg">
+      <div class="w-modal">
+        <div class="text-center mb-4">
+          <div class="text-2xl mb-1">🎉</div>
+          <div class="text-lg font-bold">회장 달성!</div>
+        </div>
+
+        <!-- 공유 카드 -->
+        <div class="w-share-card">
+          <div class="w-share-stamp flex justify-center mb-2">
+            <i data-lucide="stamp"></i>
+          </div>
+          <div class="text-base font-bold mb-1">당신은 회장입니다</div>
+          <div class="text-xs mb-3" style="color:var(--w-muted)">신입사원에서 36분 24초 만에</div>
+
+          <div class="text-sm font-semibold">총 1,234,567,890건 결재</div>
+
+          <div class="my-3" style="font-size:13px; font-style:italic;">"이제 결재는 남이 합니다"</div>
+
+          <div class="text-[10px] mt-3 pt-3" style="color:var(--w-muted); border-top:1px dashed var(--w-border)">
+            approval-clicker · made with claude code
+          </div>
+        </div>
+
+        <!-- 액션 버튼 -->
+        <div class="flex gap-2 mb-3">
+          <button class="flex-1 w-buy flex items-center justify-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> PNG 다운로드
+          </button>
+          <button class="flex-1 w-buy flex items-center justify-center gap-1.5">
+            <i data-lucide="clipboard" class="w-3.5 h-3.5"></i> 이미지 복사
+          </button>
+        </div>
+
+        <button class="w-full py-2 text-sm font-semibold" style="border:1px solid var(--w-text); border-radius:6px; background:white;">
+          확인
+        </button>
+      </div>
+    </div>
+
+    <div class="screen-notes">
+      <details open>
+        <summary>Notes — 회장 도달 모달 + 공유 카드 (시나리오 5)</summary>
+        <p>게임 전체의 결승선 모먼트. 모달 안 공유 카드 = SNS/Slack 공유 트리거.</p>
+        <ul>
+          <li>트리거: 회장 [+1 고용] 첫 클릭 직후 자동 등장 (1회 한정)</li>
+          <li>인터랙션: [PNG 다운로드] → 카드 이미지 파일 저장 / [이미지 복사] → 클립보드 복사 + 토스트 "복사되었습니다" / [확인] → 모달 닫힘</li>
+          <li>전환: 모달 닫힌 후 자동 결재자 리스트 맨 아래에 "명예회장" 잠금 해제 상태로 등장</li>
+          <li>공유 카드 구성: 직급 타이틀 / 도장 아이콘 / 총 결재 건수 / 플레이 시간 / 풍자 한 줄 평 / 서비스 워터마크</li>
+          <li>회장 도달 모달은 동일 진행 내 재등장 없음 (localStorage에 플래그 저장)</li>
+        </ul>
+      </details>
+    </div>
+
+  </div>
+</div>
+
+<!-- ────────────────────────────────────────────────────────────── -->
+<!-- Screen 3: 리셋 확인 모달 (Scenario 7) -->
+<!-- ────────────────────────────────────────────────────────────── -->
+<div id="screen-3" class="screen" data-scenario="scenario-7">
+  <div class="screen-content @container max-w-5xl mx-auto p-6 relative" style="min-height:600px;">
+
+    <header class="flex items-center justify-between mb-4 pb-3" style="border-bottom:1px solid var(--w-border)">
+      <h1 class="text-lg font-bold">결재 클릭커</h1>
+      <div class="flex items-center gap-3 relative">
+        <span class="text-xs" style="color:var(--w-muted)">🌙 오늘 야근 02:34:12</span>
+        <button class="w-7 h-7 rounded border flex items-center justify-center" style="border-color:var(--w-border)">
+          <i data-lucide="more-vertical" class="w-4 h-4"></i>
+        </button>
+        <!-- 메뉴 드롭다운 (열린 상태) -->
+        <div class="w-menu-dropdown">
+          <button>📊 통계 (다음 사이클)</button>
+          <button>🗑️ 진행 리셋</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="opacity-40 pointer-events-none">
+      <div class="flex flex-col items-center my-8">
+        <div class="text-3xl font-bold">1,234건</div>
+        <div class="w-stamp my-4">
+          <i data-lucide="stamp"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- 확인 모달 오버레이 -->
+    <div class="w-modal-bg">
+      <div class="w-modal">
+        <div class="text-center mb-4">
+          <div class="text-base font-bold mb-1">정말 초기화하시겠습니까?</div>
+          <div class="text-xs" style="color:var(--w-muted)">모든 진행이 사라집니다.</div>
+        </div>
+
+        <div class="flex gap-2 mt-5">
+          <button class="flex-1 py-2 text-sm" style="border:1px solid var(--w-border); border-radius:6px; background:white;">
+            취소
+          </button>
+          <button class="flex-1 py-2 text-sm font-semibold" style="border:1px solid var(--w-text); border-radius:6px; background:var(--w-text); color:white;">
+            초기화
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen-notes">
+      <details open>
+        <summary>Notes — 리셋 확인 모달 (시나리오 7)</summary>
+        <p>실수 리셋 방지를 위한 2차 확인. 메뉴 → 리셋 → 확인 모달의 2단계.</p>
+        <ul>
+          <li>트리거: 우측 상단 메뉴 ⋮ 열기 → [진행 리셋] 클릭</li>
+          <li>인터랙션: [취소] → 모달 닫힘, 진행 상태 변화 없음 / [초기화] → localStorage 모두 삭제 + 화면이 첫 진입 상태(시나리오 1)로 즉시 전환</li>
+          <li>전환: 초기화 후 메인 게임 (사원만 활성, 누적 0건) 상태</li>
+        </ul>
+      </details>
+    </div>
+
+  </div>
+</div>
+
+<script>
+var currentScreen = 0;
+var screenIds = [];
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
+  document.getElementById('screen-' + id).classList.add('active');
+  document.querySelectorAll('nav button[id^="nav-"]').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById('nav-' + id).classList.add('active');
+  currentScreen = screenIds.indexOf(id);
+}
+
+function setViewport(mode) {
+  document.body.classList.remove('viewport-mobile', 'viewport-desktop');
+  document.body.classList.add('viewport-' + mode);
+  document.querySelectorAll('.vp-toggle button').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById('vp-' + mode).classList.add('active');
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('nav button[id^="nav-"]').forEach(function(b) {
+    screenIds.push(parseInt(b.id.replace('nav-', '')));
+  });
+  var first = document.querySelector('nav button[id^="nav-"]');
+  if (first) first.click();
+  lucide.createIcons();
+});
+</script>
+</body>
+</html>
