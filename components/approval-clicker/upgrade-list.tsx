@@ -1,5 +1,7 @@
 "use client";
 
+import { useRef } from "react";
+
 import { UPGRADES } from "@/config/approval-clicker";
 import type { GameState, UpgradeId } from "@/types/approval-clicker";
 
@@ -12,7 +14,10 @@ type Props = {
 };
 
 export function UpgradeList({ approvals, upgradesPurchased, onPurchase }: Props) {
-  const visible = UPGRADES.filter((u) => approvals >= u.unlockAt);
+  // 한번 보인 업그레이드는 결재가 줄어도 사라지지 않도록 최고치 추적
+  const peakRef = useRef(0);
+  peakRef.current = Math.max(peakRef.current, approvals);
+  const visible = UPGRADES.filter((u) => peakRef.current >= u.unlockAt);
   if (visible.length === 0) return null;
 
   return (
