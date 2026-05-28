@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { saveGame } from "@/lib/approval-clicker/storage";
 import type { GameState } from "@/types/approval-clicker";
 import { act, renderHook } from "@testing-library/react";
-
-import { useGame } from "./use-game";
+import { RANKS } from "@/config/approval-clicker";
+import { reducer, useGame } from "./use-game";
 
 // localStorage는 jsdom에서 전 테스트 공유됨 — 각 테스트 전 비움
 beforeEach(() => {
@@ -85,6 +85,40 @@ describe("useGame — Task 2: employment", () => {
 
     act(() => result.current.employ("staff"));
     expect(result.current.perSecond).toBeCloseTo(0.2, 5);
+  });
+});
+
+describe("reducer — Task 5: 회장 도달 chairmanReachedAt", () => {
+  const chairmanRank = RANKS.find((r) => r.id === "chairman")!;
+  const baseState: GameState = {
+    approvals: chairmanRank.baseCost,
+    ranksOwned: {},
+    upgradesPurchased: [],
+    chairmanReachedAt: null,
+    gameStartedAt: 1000,
+  };
+
+  it("회장 첫 고용 → chairmanReachedAt 설정됨 (null → timestamp)", () => {
+    const next = reducer(baseState, {
+      type: "EMPLOY",
+      rankId: "chairman",
+      cost: chairmanRank.baseCost,
+    });
+    expect(next.chairmanReachedAt).not.toBeNull();
+    expect(typeof next.chairmanReachedAt).toBe("number");
+  });
+
+  it("회장 두 번째 고용 → chairmanReachedAt 변경 없음 (1회 한정)", () => {
+    const after1 = reducer(baseState, {
+      type: "EMPLOY",
+      rankId: "chairman",
+      cost: chairmanRank.baseCost,
+    });
+    const after2 = reducer(
+      { ...after1, approvals: chairmanRank.baseCost * 2 },
+      { type: "EMPLOY", rankId: "chairman", cost: chairmanRank.baseCost },
+    );
+    expect(after2.chairmanReachedAt).toBe(after1.chairmanReachedAt);
   });
 });
 

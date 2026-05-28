@@ -1,9 +1,11 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { MoreVertical } from "lucide-react";
 
 import { useGame } from "@/hooks/approval-clicker/use-game";
 
+import { ResultModal } from "./result-modal";
 import { StampButton } from "./stamp-button";
 import { StatsDisplay } from "./stats-display";
 import { UpgradeList } from "./upgrade-list";
@@ -13,6 +15,20 @@ export function GamePage() {
   const { state, perSecond, click, employ, purchaseUpgrade } = useGame();
 
   const chairmanReached = state.chairmanReachedAt !== null;
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalShown, setModalShown] = useState(false);
+
+  // 회장 첫 도달 시 1회만 모달 표시
+  useEffect(() => {
+    if (chairmanReached && !modalShown) {
+      setModalOpen(true);
+      setModalShown(true);
+    }
+  }, [chairmanReached, modalShown]);
+
+  const playTimeMs = state.chairmanReachedAt
+    ? state.chairmanReachedAt - state.gameStartedAt
+    : Date.now() - state.gameStartedAt;
 
   return (
     <main className="max-w-5xl mx-auto p-6">
@@ -52,6 +68,13 @@ export function GamePage() {
           />
         </div>
       </div>
+
+      <ResultModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        totalApprovals={state.approvals}
+        playTimeMs={playTimeMs}
+      />
     </main>
   );
 }

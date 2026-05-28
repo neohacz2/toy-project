@@ -27,19 +27,23 @@ function initialState(): GameState {
   };
 }
 
-function reducer(state: GameState, action: Action): GameState {
+export function reducer(state: GameState, action: Action): GameState {
   switch (action.type) {
     case "CLICK":
       return { ...state, approvals: state.approvals + 1 };
-    case "EMPLOY":
+    case "EMPLOY": {
+      const newOwned = (state.ranksOwned[action.rankId] ?? 0) + 1;
+      const isFirstChairman =
+        action.rankId === "chairman" &&
+        state.chairmanReachedAt === null &&
+        newOwned === 1;
       return {
         ...state,
         approvals: state.approvals - action.cost,
-        ranksOwned: {
-          ...state.ranksOwned,
-          [action.rankId]: (state.ranksOwned[action.rankId] ?? 0) + 1,
-        },
+        ranksOwned: { ...state.ranksOwned, [action.rankId]: newOwned },
+        chairmanReachedAt: isFirstChairman ? Date.now() : state.chairmanReachedAt,
       };
+    }
     case "TICK":
       return { ...state, approvals: state.approvals + action.delta };
     case "PURCHASE_UPGRADE":
